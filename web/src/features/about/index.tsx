@@ -28,6 +28,26 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getAboutContent } from './api'
 
+/**
+ * AGPLv3 section 7(b) notice required by the upstream NOTICE file. The home
+ * page has no footer, so the About page is where it is shown.
+ */
+function ProjectNotice() {
+  return (
+    <p className='text-muted-foreground px-4 py-8 text-center text-xs'>
+      Frontend design and development by New API contributors.{' '}
+      <a
+        href='https://github.com/QuantumNous/new-api'
+        target='_blank'
+        rel='noopener noreferrer'
+        className='text-primary hover:underline'
+      >
+        github.com/QuantumNous/new-api
+      </a>
+    </p>
+  )
+}
+
 function EmptyAboutState() {
   const { t } = useTranslation()
   const currentYear = new Date().getFullYear()
@@ -142,6 +162,7 @@ export function About() {
     return (
       <PublicLayout>
         <EmptyAboutState />
+        <ProjectNotice />
       </PublicLayout>
     )
   }
@@ -155,6 +176,7 @@ export function About() {
           title={t('About')}
           sandbox='allow-forms allow-popups allow-popups-to-escape-sandbox allow-scripts'
         />
+        <ProjectNotice />
       </PublicLayout>
     )
   }
@@ -168,6 +190,7 @@ export function About() {
           content={rawContent}
           className='prose-neutral dark:prose-invert max-w-none'
         />
+        <ProjectNotice />
       </PublicLayout>
     )
   }
@@ -181,6 +204,7 @@ export function About() {
           className='prose-neutral dark:prose-invert max-w-none'
         />
       </div>
+      <ProjectNotice />
     </PublicLayout>
   )
 }

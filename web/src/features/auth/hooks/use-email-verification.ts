@@ -31,6 +31,8 @@ import { EMAIL_VERIFICATION_COUNTDOWN } from '../constants'
 interface UseEmailVerificationOptions {
   turnstileToken?: string
   validateTurnstile?: () => boolean
+  // 人机验证 token 发出去之后调用（token 只能用一次）
+  onTurnstileUsed?: () => void
 }
 
 /**
@@ -80,6 +82,7 @@ export function useEmailVerification(options?: UseEmailVerificationOptions) {
       return false
     } finally {
       setIsSending(false)
+      options?.onTurnstileUsed?.()
     }
   }
 

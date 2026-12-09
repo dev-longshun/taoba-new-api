@@ -41,7 +41,12 @@ const defaults = {
   TurnstileCheckEnabled: false,
   TurnstileSiteKey: '',
   TurnstileSecretKey: '',
+  CaptchaProvider: 'turnstile' as 'turnstile' | 'cap',
+  CapEndpoint: '',
+  CapSiteKey: '',
+  CapSecretKey: '',
 }
+let fixtureDefaults = defaults
 
 let testI18n: i18n
 
@@ -56,7 +61,7 @@ function Fixture() {
       <QueryClientProvider client={client}>
         <div ref={setContainer} />
         <SettingsPageProvider actionsContainer={container}>
-          <BotProtectionSection defaultValues={defaults} />
+          <BotProtectionSection defaultValues={fixtureDefaults} />
         </SettingsPageProvider>
       </QueryClientProvider>
     </I18nextProvider>
@@ -74,6 +79,7 @@ async function renderSettings() {
 }
 
 beforeEach(async () => {
+  fixtureDefaults = defaults
   testI18n = createInstance()
   await testI18n.init({
     lng: 'en',
@@ -95,11 +101,13 @@ describe('Bot Protection settings saves', () => {
     const user = userEvent.setup()
     await renderSettings()
     await user.type(
-      screen.getByRole('textbox', { name: 'Site Key' }),
+      screen.getByRole('textbox', { name: 'Turnstile site key' }),
       'site-key'
     )
-    await user.type(screen.getByLabelText('Secret Key'), 'secret-key')
-    await user.click(screen.getByRole('switch', { name: 'Enable Turnstile' }))
+    await user.type(screen.getByLabelText('Turnstile secret key'), 'secret-key')
+    await user.click(
+      screen.getByRole('switch', { name: 'Enable human verification' })
+    )
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
     await waitFor(() => expect(put).toHaveBeenCalledTimes(3))
@@ -115,5 +123,30 @@ describe('Bot Protection settings saves', () => {
       TurnstileSecretKey: 'secret-key',
       TurnstileCheckEnabled: true,
     })
+  })
+
+  it('saves Cap settings before enabling, and leaves empty secrets unchanged', async () => {
+    fixtureDefaults = { ...defaults, CaptchaProvider: 'cap' }
+    const put = vi.spyOn(api, 'put').mockResolvedValue({
+      data: { success: true, message: '' },
+    } as never)
+
+    const user = userEvent.setup()
+    await renderSettings()
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Cap endpoint' }),
+      'https://example.com/cap/'
+    )
+    await user.type(screen.getByLabelText('Cap site key'), 'site123')
+    await user.click(
+      screen.getByRole('switch', { name: 'Enable human verification' })
+    )
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(3))
+    expect(
+      put.mock.calls.map(([, body]) => (body as UpdateOptionRequest).key)
+    ).toEqual(['CapEndpoint', 'CapSiteKey', 'TurnstileCheckEnabled'])
   })
 })

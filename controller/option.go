@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
@@ -256,8 +257,21 @@ func UpdateOption(c *gin.Context) {
 			return
 		}
 	case "TurnstileCheckEnabled":
-		if option.Value == "true" && common.TurnstileSiteKey == "" {
-			common.ApiErrorT(c, "Cannot enable Turnstile verification. Enter the Turnstile settings first.")
+		if option.Value == "true" && middleware.CaptchaPublicSiteKey() == "" {
+			common.ApiErrorT(c, "Cannot enable bot protection. Enter the Site Key and other settings of the current provider first.")
+			return
+		}
+	case "CaptchaProvider":
+		if option.Value != middleware.CaptchaProviderTurnstile && option.Value != middleware.CaptchaProviderCap {
+			common.ApiErrorT(c, "Bot protection provider must be turnstile or cap.")
+			return
+		}
+		if option.Value == middleware.CaptchaProviderCap && (strings.TrimSpace(common.CapEndpoint) == "" || strings.TrimSpace(common.CapSiteKey) == "" || common.CapSecretKey == "") {
+			common.ApiErrorT(c, "Enter the Cap endpoint, Site Key and Secret Key before switching to Cap.")
+			return
+		}
+		if option.Value == middleware.CaptchaProviderTurnstile && common.TurnstileCheckEnabled && common.TurnstileSiteKey == "" {
+			common.ApiErrorT(c, "Enter the Turnstile Site Key before switching back to Turnstile.")
 			return
 		}
 	case "TelegramOAuthEnabled":

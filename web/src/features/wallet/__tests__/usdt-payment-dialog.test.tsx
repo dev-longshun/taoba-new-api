@@ -120,3 +120,33 @@ it('shows the expired notice and stops checking an expired order', async () => {
   expect(screen.queryByText('Waiting for payment...')).not.toBeInTheDocument()
   expect(get).not.toHaveBeenCalled()
 })
+
+it('warns that exactly the order amount must arrive, fees included, while the order is open', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { message: 'success', data: { status: 'pending' } },
+  })
+
+  renderDialog()
+
+  expect(
+    await screen.findByText('The amount received must be exactly 10.27 USDT')
+  ).toBeVisible()
+  expect(
+    screen.getByText(/You pay all network and exchange withdrawal fees/)
+  ).toHaveTextContent('exactly 10.27 USDT arrives')
+})
+
+it('replaces the exact-amount warning with the expired notice once the order expires', async () => {
+  vi.spyOn(api, 'get')
+
+  renderDialog({ order: { ...order, expire_in: 0 } })
+
+  expect(
+    await screen.findByText(
+      'This order has expired. Do not transfer to this address.'
+    )
+  ).toBeVisible()
+  expect(
+    screen.queryByText('The amount received must be exactly 10.27 USDT')
+  ).not.toBeInTheDocument()
+})

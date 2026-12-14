@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 
 import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 
 import { getBEpusdtOrderStatus } from '../../api'
@@ -133,7 +133,22 @@ export function UsdtPaymentDialog(props: UsdtPaymentDialogProps) {
               {t('This order has expired. Do not transfer to this address.')}
             </AlertDescription>
           </Alert>
-        ) : null}
+        ) : (
+          <Alert className='border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-50'>
+            <AlertTriangle aria-hidden='true' />
+            <AlertTitle>
+              {t('The amount received must be exactly {{amount}} USDT', {
+                amount: order.amount,
+              })}
+            </AlertTitle>
+            <AlertDescription className='text-amber-900 dark:text-amber-50'>
+              {t(
+                'You pay all network and exchange withdrawal fees. Send enough that exactly {{amount}} USDT arrives. If the amount received is off, even by 0.01, the payment is not credited automatically.',
+                { amount: order.amount }
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className='flex flex-col items-center gap-2'>
           <div className='rounded-lg bg-white p-3'>
@@ -167,11 +182,6 @@ export function UsdtPaymentDialog(props: UsdtPaymentDialogProps) {
         </div>
 
         <ul className='text-muted-foreground list-disc space-y-1 ps-4 text-xs'>
-          <li>
-            {t(
-              'The received amount must match exactly. If your exchange deducts a withdrawal fee, add it so the amount received equals the amount above.'
-            )}
-          </li>
           <li>
             {t(
               'Transfers on another network, with a different amount, or after the order expires are not credited automatically. Contact support with the transaction hash.'

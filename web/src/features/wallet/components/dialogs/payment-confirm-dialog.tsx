@@ -16,9 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,7 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
-import { formatCurrency, getPaymentIcon } from '../../lib'
+import { formatCurrency, getPaymentIcon, isBEpusdtPayment } from '../../lib'
 import type { PaymentMethod } from '../../types'
 
 interface PaymentConfirmDialogProps {
@@ -65,6 +66,10 @@ export function PaymentConfirmDialog({
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
   const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
   const discountAmount = hasDiscount ? originalAmount - paymentAmount : 0
+  // BEpusdt orders are priced in CNY and converted to USDT only on the next
+  // screen, so a bare number here is easily mistaken for the USDT to send.
+  const paysInUsdt = paymentMethod ? isBEpusdtPayment(paymentMethod) : false
+  const amountPrefix = paysInUsdt ? '¥' : ''
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -101,16 +106,29 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
+                  {amountPrefix}
                   {formatCurrency(paymentAmount)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
+                    {amountPrefix}
                     {formatCurrency(originalAmount)}
                   </span>
                 )}
               </div>
             )}
           </div>
+
+          {paysInUsdt && !calculating && (
+            <Alert className='border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-50'>
+              <AlertTriangle aria-hidden='true' />
+              <AlertDescription className='text-amber-900 dark:text-amber-50'>
+                {t(
+                  'This is the amount in CNY, not the number of USDT. After you confirm, it is converted at the current rate and the next screen shows the exact USDT to send.'
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
 
           {hasDiscount && !calculating && (
             <div className='bg-muted/50 rounded-lg p-3'>
